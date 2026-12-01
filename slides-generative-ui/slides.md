@@ -22,9 +22,7 @@ timer: countdown
 <div style="margin-top:1.3rem"><span class="gu-credit">分享人：俞波 · 2026</span></div>
 
 <!--
-先说清楚我为什么讲这个。我们都在做 AI 相关的产品，早晚会撞上同一个问题：模型除了回一段文字，能不能直接把界面给出来。我这周花时间把这件事摸了一遍，中间踩了不少坑，今天把结论摊开讲给大家。
-
-另外说明一下，今天幻灯片上出现的所有数字，都是我自己跑出来的，不是网上抄的。有的结论挺反直觉，我也会把跑不通的部分一起讲。
+我们都在做 AI 相关的产品，早晚会撞上同一个问题：模型除了回一段文字，能不能直接把界面给出来。
 
 好，我们开始。
 -->
@@ -38,14 +36,14 @@ layout: center
   <div class="gu-card is-bad">
     <h4>以前 · 只能回文字</h4>
     <div style="display:flex;gap:0.7rem;align-items:center;margin-top:0.45rem">
-      <div class="gu-shot" style="flex:0 0 12rem"><img src="/images/compare-left-text.jpg" alt="以前：只能回一大段文字" /></div>
+      <div class="gu-shot" style="flex:0 0 12rem"><img src="./images/compare-left-text.jpg" alt="以前：只能回一大段文字" /></div>
       <p class="gu-small" style="margin:0">「帮我对比三种云存储方案」→ 回你<strong>一大段 Markdown</strong>：加粗、项目符号、密密麻麻。要表格？自己复制到 Excel。</p>
     </div>
   </div>
   <div class="gu-card is-accent">
     <h4>现在 · 可以直接给界面</h4>
     <div style="display:flex;gap:0.7rem;align-items:center;margin-top:0.45rem">
-      <div class="gu-shot" style="flex:0 0 12rem"><img src="/images/compare-right-ui.jpg" alt="现在：直接给一个能点的界面" /></div>
+      <div class="gu-shot" style="flex:0 0 12rem"><img src="./images/compare-right-ui.jpg" alt="现在：直接给一个能点的界面" /></div>
       <p class="gu-small" style="margin:0">同样的问题 → 直接给你<strong>一个能点的界面</strong>：表格能排序、有图表、有按钮、甚至有表单。</p>
     </div>
   </div>
@@ -56,17 +54,59 @@ layout: center
 </div>
 
 <!--
-先不讲术语，我们从大家可能都有过的体验说起。屏幕左右这两张是示意图，不是我们产品的截图。
+我们从大家可能都有过的体验说起。屏幕左右这两张是示意图，不是我们产品的截图。
 
 以前你在 AI 里问一句"帮我对比三种云存储方案"，它回你一大段文字——加粗、项目符号、密密麻麻排一屏。你想要个表格？自己复制到 Excel 里再排一遍。
 
 现在的情况变了：同样一句话，它直接给你一个能点的界面。表格能排序、有图表、有按钮，甚至能填表单。
+-->
 
-我们内部也遇到过这个"最后一公里"——运营同事拿到 AI 给的对比结果，还得自己贴到表格里再排版。这就是生成式 UI 要解决的问题：从"说给你听"变成"做给你用"。
+---
+layout: default
+---
+# 原理：模型只能「写字」，画不了界面 🧩
 
-我第一次看到这类界面的时候，以为又是哪家前端把卡片写死的。后来才发现，是模型现场决定这次用地图卡片、还是用一句话。那一刻我才意识到，这是架构层面的变化，不是 UI 层面的美化。
+<div class="gu-flow" style="margin-top:0.15rem">
+  <div class="gu-node"><b>输入</b>你的提问<br/><span class="gu-small">一串文本</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node is-accent"><b>唯一出口</b>在词表里挑 token<br/><span class="gu-small">没有别的通道</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node"><b>输出</b>一长串文本<br/><span class="gu-small">含结构也是文本</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node"><b>宿主</b>解析、校验、挂组件<br/><span class="gu-small">这里才第一次有界面</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node is-violet"><b>上屏</b>像素、布局、交互<br/><span class="gu-small">全由你的代码决定</span></div>
+</div>
 
-也提前说一句：今天我讲的界面，都是在我们自己的产品里渲染，不是跳到第三方网页去。
+<p class="gu-small" style="margin-top:0.45rem">输出空间 = 词表里的几万个 token，一次一个 —— 它<b>没有</b>「画一个按钮」这种动作，也没有第二个输出通道。</p>
+
+<div style="margin-top:0.55rem">
+<table>
+<thead><tr><th>界面需要的东西</th><th>模型能给什么</th><th>谁真正把它做出来</th></tr></thead>
+<tbody>
+<tr><td>像素、颜色、圆角</td><td class="gu-muted">没有这个通道</td><td>浏览器 / 渲染器</td></tr>
+<tr><td>布局、尺寸、栅格</td><td>文字里的一句「用表格」</td><td>你的 CSS 与设计系统</td></tr>
+<tr><td>点击、排序、提交</td><td class="gu-muted">没有这个通道</td><td>你的组件与状态</td></tr>
+<tr><td>真实数据</td><td>JSON 里的一段字段</td><td>你的接口与接口鉴权</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="gu-quote" style="margin-top:0.6rem">
+模型缺的不是能力，是<strong>通道</strong>：它的出口只有词表。所以界面只能<strong>先被写成字</strong>，再由宿主把这串字变成界面 ——
+<span class="gu-em">这就是「生成式 UI」唯一可行的那条路。</span>
+</div>
+
+<!--
+我们先来看一下原理性的一个分析，可能大部分技术的同学都理解 到底 llm 是如何输出的
+
+简单来讲，大模型输出只有一件事：给定上文，从词表里算下一个 token 的概率分布，抽一个，接回去，再算下一个。它的输出空间就是一张词表——几万个 token，一次一个。它没有像素，没有 DOM 节点，没有布局引擎，也没有"点一下"这个动作。所以"让模型直接画个界面"这件事，在原理上就不成立，不是能力不够，是通道没有。
+
+屏幕上那段 JSON、那段 HTML，在模型眼里跟一段散文没有区别，都是字符序列。它能做的只是把"界面该长什么样"写得更像代码一点。
+
+那界面是怎么来的？拆开看就三件事：像素、布局、交互。像素归渲染器，布局归你的 CSS 和设计系统，交互归你的组件和状态。模型一件都碰不到，它最多给出"用哪个组件、填什么参数"。
+
+所以生成式 UI 不是模型学会了画界面，而是我们约定了一串能被程序读懂的字符：模型写结构，宿主把它翻译成组件。这也解释了一个现象：为什么输出越长越容易崩——每一步都是采样，前面飘一个字符，后面全在错误上文里继续写。这就是后面"填表比写方言稳"的根本原因。
 -->
 
 ---
@@ -112,36 +152,107 @@ layout: default
 ---
 layout: default
 ---
-# 术语速查：5 个词，一次讲清
+# ChatGPT 现在用的是什么？
 
-| 术语 | 人话解释 | 类比 |
-| --- | --- | --- |
-| **Prompt（提示词）** | 你提前写给模型的「工作说明书」，告诉它能用哪些组件、什么规矩 | 给新同事的岗位手册 |
-| **Tool call（工具调用）** | 模型不直接写字，而是「填一张表」让程序去执行：调哪个函数、传什么参数 | 填报销单，而不是写小作文 |
-| **Streaming（流式）** | 一个字一个字往外吐，边到边显示，而不是等全部生成完 | 打字机 vs 打印好一叠纸再给你 |
-| **Schema（模式 / 结构约束）** | 一张「表格模板」：字段名、类型、必填项都定死，模型只能按格式填 | 增值税发票的固定栏目 |
-| **Wire（传输格式）** | 前后端之间真正传输的数据长什么样 | 快递面单上的格式 |
+<div class="gu-grid g2">
+  <div class="gu-card is-accent">
+    <h4>公开产品层</h4>
+    <p>ChatGPT 的 <strong>Intelligent UI</strong> 可以在对话里直接渲染表单、图表、地图和卡片，交互可以先在界面本地完成。</p>
+    <p class="gu-small">OpenAI 有产品层说明；内部完整实现没有公开成一份架构规范。</p>
+  </div>
+  <div class="gu-card">
+    <h4>第三方逆向观察</h4>
+    <p>OpenUI 在 2026 年 10 月对 ChatGPT Web 做了逆向分析：模型写 <span class="gu-mono">DIL</span>，服务端编译成 JavaScript + JSON，客户端沙盒运行时执行，再由 ChatGPT 原生组件渲染。</p>
+    <p class="gu-small gu-muted">这是第三方研究，不是 OpenAI 发布的完整内部架构文档。</p>
+  </div>
+</div>
 
-<div class="gu-quote" style="margin-top:1.1rem">
-这 5 个词决定了后面 90% 的工程问题：<strong>让模型「填表」永远比让它「写作文」可靠。</strong>
+<div class="gu-flow" style="margin-top:0.8rem">
+  <div class="gu-node is-accent"><b>模型</b><br/><span class="gu-mono">DIL</span><br/><span class="gu-small">Markdown · JSX-like · JS</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node"><b>服务端</b><br/>编译、修复、校验<br/><span class="gu-small">JavaScript + JSON</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node"><b>客户端</b><br/>sandbox runtime<br/><span class="gu-small">状态、diff、事件</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node is-violet"><b>宿主渲染器</b><br/>ChatGPT 原生组件<br/><span class="gu-small">AppBlock 是 iframe 逃生舱</span></div>
+</div>
+
+<div class="gu-quote" style="margin-top:0.8rem">
+目前最稳妥的表述：<strong>ChatGPT Intelligent UI 主要是一条宿主内置的 DIL + sandbox runtime + native renderer 链路。</strong><br/>
+它和 MCP Apps 都能在对话里出现界面，但两者不是同一个协议，也不能互相代称。
 </div>
 
 <!--
-接下来一分钟，我把后面会用到的五个词翻译成人话。非技术的同事听完这页就够了，后面我就不再停顿解释这些词了。
+这里先回答一个最容易说错的问题：ChatGPT 现在到底用什么做生成式 UI？
 
-Prompt，提示词，就是给模型的一份工作说明书，告诉它能用哪些组件、有什么规矩。就像给新同事的岗位手册。
+能确认的产品事实是，ChatGPT 有一类叫 Intelligent UI 的能力：回答里可以出现表单、图表、地图和卡片，用户可以直接操作。
 
-Tool call，工具调用，模型不是写小作文，而是填一张表让程序去执行：调哪个函数、传什么参数。就像填报销单。
+实现细节要分层说。OpenAI 没有公开一份完整的内部架构规范；我们今天引用的是 OpenUI 团队 2026 年 10 月的第三方逆向分析。它观察到的链路是：模型写 DIL，DIL 混合 Markdown、JSX 风格标签和 JavaScript；服务端把半成品编译成 JavaScript 程序和 JSON 数据；客户端在隔离的 sandbox runtime 里执行；最后由 ChatGPT 自己的原生组件渲染。
 
-Streaming，流式，一个字一个字往外吐，边到边显示。就像打字机。
+这里的关键不是把逆向结果当官方源码，而是把边界说准确：这是公开观察得到的研究结论，仍然不是 OpenAI 对全部内部实现的承诺。文章还观察到，滑块、勾选框这类交互可以在 runtime 内完成，不必再次调用模型；遇到原生组件不够用的场景，ChatGPT 还有 AppBlock 这样的 iframe 路径。
 
-Schema，结构约束，一张固定模板，字段名、类型、必填项都定死，模型只能按格式填。就像发票上的固定栏目。
+所以后面看到 ChatGPT 时，我会用“Intelligent UI / DIL”这个名字，不再把它笼统写成 ChatGPT Apps 或 MCP Apps。
 
-Wire，传输格式，前后端之间真正传输的数据长什么样，像快递面单上的格式。
+1. DSL 是什么？
+DSL = Domain-Specific Language，中文叫领域特定语言。
 
-这里补充一个经常被搞混的点：很多人会把工具调用和 RAG 混在一起。区别很简单——RAG 是查资料，工具调用是干活。我们今天讲的是后者。
+它不是为了做所有事情而设计的通用编程语言，而是针对某个特定领域设计的语言。
 
-还有一个我自己的心理模型，分享给大家：把模型想象成一个只会填表、不会自己设计表格的人。它的能力上限，取决于我们给的表格设计得好不好。这句话能省掉后面一半的争论。
+比如：
+SQL：描述数据库操作
+SELECT name FROM users WHERE age > 18;
+
+
+你描述想查询什么数据，而不需要手写数据库底层执行过程。
+
+
+CSS：描述界面样式
+.button {
+  color: white;
+  background: green;
+}
+
+
+专门描述元素的外观。
+
+
+正则表达式：描述文本匹配规则
+^[a-zA-Z]+$
+
+
+专门描述字符串匹配模式。
+
+
+它们都是 DSL 的典型例子。
+
+与之相对，TypeScript、Python、Java 等通用编程语言可以用于开发大量不同类型的软件。
+2. DIL 是什么？
+在我们当前讨论的 ChatGPT 界面中，DIL 可以理解为一种用于描述和渲染 UI 的结构化语言。
+
+例如，下面是一个简化的界面描述：
+<col gap={3}>
+  <title>销售数据</title>
+  <Chart content={chartData} />
+  <button onClick={refreshData}>
+    刷新数据
+  </button>
+</col>
+
+
+它描述了三个东西：
+1. 结构：纵向布局、标题、图表、按钮。
+2. 数据：图表需要展示的数据。
+3. 交互：点击按钮后执行刷新操作。
+渲染系统读取这些描述，再将它们变成用户真正看到的界面。
+
+注意：这里的代码是简化示例，用于解释概念，不代表 ChatGPT 内部实现的完整代码。
+3. DIL 和 DSL 到底有什么区别？
+对比	DSL	DIL（这里的界面格式）
+本质	一类语言的设计理念	特定的 UI 描述格式
+解决什么问题	某个领域的专门问题	描述内容、布局和交互界面
+语法是否固定	不固定，取决于具体 DSL	有特定的语法和组件规则
+能否描述交互	取决于 DSL 的设计	可以描述受支持的交互
+是否能直接显示 UI	取决于是否有对应执行器或渲染器	由配套的渲染系统处理
 -->
 
 ---
@@ -152,9 +263,9 @@ layout: default
 | 级别 | 谁决定长什么样 | 模型提供什么 | 你什么时候见过它 |
 | --- | --- | --- | --- |
 | **L0** 纯文本 | 你的前端写死 | Markdown 文字 | 最早的 ChatGPT |
-| **L1** 受控组件 | **你写组件**，模型只选和填参数 | 「用天气卡片 + 温度 22°C」 | ChatGPT 里的天气卡、商品卡；Vercel AI SDK 演示 |
+| **L1** 受控组件 | **你写组件**，模型只选和填参数 | 「用天气卡片 + 温度 22°C」 | ChatGPT Intelligent UI 的原生卡片；Vercel AI SDK 演示 |
 | **L2** 声明式 | 你给组件清单，**模型自己拼装** | 一段结构化 UI 描述 | Google A2UI、OpenUI Lang、Shadcn 生态的实验项目 |
-| **L3** 开放式 | **模型自由生成** 或第三方预制 | 完整 HTML/JS，或预制好的 UI 资产 | Claude Artifacts（生成小应用）、v0；ChatGPT Apps 的 iframe 小部件 |
+| **L3** 开放式 | **模型自由生成** 或第三方预制 | 完整 HTML/JS，或预制好的 UI 资产 | Claude Artifacts（生成小应用）、v0；ChatGPT 的 AppBlock iframe |
 
 <div class="gu-quote" style="margin-top:1.1rem">
 重要：这不是「选一个框架」，而是<strong>每个功能各自选一级</strong>。同一个产品里 L1 和 L3 通常共存 —— 关键指标放 L1，创意展示放 L3。
@@ -164,7 +275,7 @@ layout: default
 接下来这页，是我认为最该记住的框架。它把做法分成四级，从我们全控到模型自由。
 
 L0 纯文本，前端写死，模型只回文字，最早的 ChatGPT 就是这样。
-L1 受控组件，我们写组件，模型只负责选哪个、填什么参数。你们平时在对话里看到的天气卡、商品卡，就是这一类。
+L1 受控组件，我们写组件，模型只负责选哪个、填什么参数。你们平时在对话里看到的天气卡、商品卡，可以把它理解成这一类；ChatGPT Intelligent UI 的实现细节更复杂，公开逆向观察还包括 DIL 和客户端 runtime。
 L2 声明式，我们给一份组件清单，模型自己拼装结构，比如 OpenUI（Thesys 家的生成式 UI 语言）、Google 的 A2UI（声明式界面格式）。
 L3 开放式，模型自由生成完整网页，或者直接用第三方预制好的界面。
 
@@ -180,37 +291,82 @@ L3 开放式，模型自由生成完整网页，或者直接用第三方预制�
 ---
 layout: default
 ---
-# 只对比三家：OpenAI · OpenUI · json-render
+# 对比三种生成式 UI 形态
 
-| | **ChatGPT Apps** | **OpenUI Lang** | **json-render** |
+| | **ChatGPT Intelligent UI** | **OpenUI Lang** | **json-render** |
 | --- | --- | --- | --- |
-| **谁做的** | OpenAI（Apps SDK / MCP Apps） | Thesys（开源 · MIT） | Vercel Labs（Apache-2.0） |
+| **谁做的** | OpenAI 产品能力（实现细节参考第三方逆向） | Thesys（开源 · MIT） | Vercel Labs（Apache-2.0） |
 | **属于哪级** | L1 + L3 | **L2** | **L2** |
-| **模型输出什么** | 工具调用参数 + 选一个预制 widget | 紧凑的<strong>行式语言</strong> | 流式 <strong>JSONL 补丁</strong> |
-| **界面从哪来** | 第三方服务<strong>预制</strong>的 UI，跑在沙箱 iframe | 前端把语言解析成<strong>你的组件</strong> | 按组件目录把补丁应用成组件 |
-| **跨端能力** | 只在 ChatGPT 宿主内 | Web · 移动 · 邮件 | Web · 移动 · PDF · 邮件 · 视频 · 终端 · 3D |
+| **模型输出什么** | **DIL**：Markdown + JSX-like 标签 + JavaScript | 紧凑的<strong>行式语言</strong> | 流式 <strong>JSONL 补丁</strong> |
+| **界面从哪来** | ChatGPT<strong>原生组件目录</strong>；AppBlock 走 iframe 逃生舱 | 前端把语言解析成<strong>你的组件</strong> | 按组件目录把补丁应用成组件 |
+| **运行方式** | 服务端编译 → sandbox runtime → 原生 renderer | 客户端解析并渲染 | 客户端把补丁应用成组件 |
+| **跨端能力** | ChatGPT 宿主；移动端实现未被该逆向研究验证 | Web · 移动 · 邮件 | Web · 移动 · PDF · 邮件 · 视频 · 终端 · 3D |
 | **实测对比** | — | **1x tokens · 4.9s** | 3x tokens · 14.2s |
 | **一句话** | 生态最大、宿主协议最完整 | 最省 token、最快 | 复用 JSON 生态、端覆盖最广 |
 
 <div class="gu-quote" style="margin-top:0.9rem">
-三者其实是<strong>同一件事的三种编码方式</strong>：都靠「组件目录 + 流式解析」，
-区别只在<strong>模型写什么格式</strong>（工具参数 / 行式语言 / JSON 补丁）和<strong>能渲染到哪些端</strong>。
+三者其实是<strong>同一问题的三种编码方式</strong>：都要解决「模型怎么描述界面、宿主怎么安全渲染」。
+但 <span class="gu-mono">MCP Apps</span> 不在这张表里：它是<strong>把完整 Web App 交付给宿主</strong>的集成机制，不是另一种 DIL / JSON 载荷格式。
 </div>
 
-<div class="gu-small" style="margin-top:0.6rem">补充：Google A2UI、Anthropic Claude Artifacts 形态相近，本次不展开。</div>
+<div class="gu-small" style="margin-top:0.6rem">补充：Google A2UI、Anthropic Claude Artifacts 形态相近，本次不展开。ChatGPT 细节依据 OpenUI 第三方逆向分析。</div>
 
 <!--
-市面上的方案很多，今天我只对比三家，因为它们正好代表三种"模型写什么"的做法。而且这三家的资料我都读过，所以只讲我有把握的部分。A2UI 和 Claude Artifacts 我没深挖，今天就不硬讲了。
+市面上的方案很多，这页先放三种可以直接比较的生成式 UI 形态。A2UI、Claude Artifacts 和 MCP Apps 会在后面单独放到协议层里讲。
 
-ChatGPT Apps，OpenAI 的：模型输出的是工具调用参数，界面是第三方预制好的，跑在沙箱里。
+ChatGPT Intelligent UI：公开逆向观察到的是 DIL。模型写 Markdown、JSX 风格标签和 JavaScript，服务端编译成 JavaScript + JSON，客户端 sandbox runtime 执行，最后由 ChatGPT 原生组件渲染。这里要特别标注：这是 OpenUI 的第三方逆向分析，不是 OpenAI 发布的完整内部架构。
 OpenUI Lang，Thesys 开源的：模型写的是一门紧凑的行式语言，前端把语言解析成你自己的组件。
 json-render，Vercel Labs 的：模型输出的是流式 JSON 补丁，按你的组件目录打成组件。
 
-这里有个页面上没写的事实值得知道：json-render 是 Vercel Labs 的实验项目，还在快速变化；而 ChatGPT Apps 已经在生产环境里跑。成熟度不是一个阶段。
+这里有个页面上没写的事实值得知道：json-render 是 Vercel Labs 的实验项目，还在快速变化；ChatGPT Intelligent UI 是面向用户的产品能力。两者的成熟度和可观察性不是一个阶段。
 
-表格里那个"1 倍 token、4.9 秒"和"3 倍、14.2 秒"，来源是 OpenUI 官方 benchmark（基准测试），不是我自己测的，引用一下，不必当真理。
+表格里那个"1 倍 token、4.9 秒"和"3 倍、14.2 秒"，来源是 OpenUI 官方 benchmark（基准测试），不是我自己测的，引用一下，不必当真理。ChatGPT 的 DIL 细节则来自第三方逆向分析，不能和官方 benchmark 混为一谈。
 
 但三家其实是同一件事的三种编码方式：都靠组件目录加流式解析，区别只在模型写什么格式，以及能渲染到哪些端。
+-->
+
+---
+layout: default
+---
+# MCP Apps：把一个 Web App 接进对话
+
+<div class="gu-grid g2">
+  <div class="gu-card is-accent">
+    <h4>它解决什么问题？</h4>
+    <p>普通 MCP 工具返回文字、图片或结构化数据；MCP Apps 让工具<strong>顺带提供一个可交互的 HTML 应用</strong>，直接显示在对话里。</p>
+    <p class="gu-small">适合复杂数据探索、配置表单、实时监控、多步骤审核和 PDF / 3D 等富媒体查看。</p>
+  </div>
+  <div class="gu-card">
+    <h4>它不等于什么？</h4>
+    <p>MCP Apps 不是 DIL，也不是“让模型临时写一段 UI 语言”。它是<strong>应用交付与宿主集成机制</strong>：前端应用可以由 React、Vue、Svelte 或原生 JavaScript 开发。</p>
+    <p class="gu-small gu-muted">宿主支持会变化，是否支持要看各客户端的官方支持矩阵。</p>
+  </div>
+</div>
+
+<div class="gu-flow" style="margin-top:0.8rem">
+  <div class="gu-node is-accent"><b>MCP Server</b><br/>工具 + 业务逻辑<br/><span class="gu-small">声明 <span class="gu-mono">ui://</span> 资源</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node"><b>Host</b><br/>拉取 HTML / JS / CSS<br/><span class="gu-small">按需预加载资源</span></div>
+  <div class="gu-arrow">→</div>
+  <div class="gu-node"><b>Sandbox iframe</b><br/>隔离运行应用<br/><span class="gu-small">CSP 与权限由宿主控制</span></div>
+  <div class="gu-arrow">↔</div>
+  <div class="gu-node is-violet"><b>App Bridge</b><br/>JSON-RPC + postMessage<br/><span class="gu-small">调用工具、收数据、发事件</span></div>
+</div>
+
+<div class="gu-quote" style="margin-top:0.8rem">
+例子：用户说“分析最近一个月订单”，MCP Server 查库，MCP App 在对话里展示可筛选的图表和表格；用户点日期或指标时，前端可以再次调用工具拿新数据。
+</div>
+
+<!--
+上一页对比了三种生成式 UI 形态，这里再补充 MCP Apps 这种应用接入方式。它和前面讲的 ChatGPT Intelligent UI 要分开。
+
+MCP Apps 的一句话定义是：让 MCP 工具不只返回文字和 JSON，还能在对话里打开一个真正可交互的 Web App。官方文档描述的基本流程是：工具描述里声明一个 ui:// resource，宿主从 MCP Server 拉取 HTML / JavaScript / CSS，在沙盒 iframe 里运行，然后通过 JSON-RPC 和 postMessage 与宿主通信。
+
+它适合的场景是复杂数据探索、选项很多的配置表单、实时监控、多步骤审核，以及 PDF、3D 这类富媒体。用户不需要跳到另一个网页，应用还能通过现有的 MCP 能力继续拿数据或触发动作。
+
+这也解释了它和 DIL 的差别。DIL 是宿主内置的界面描述与运行时链路；MCP Apps 是把一个完整 Web 应用接进宿主的交付机制。MCP App 的前端可以用 React，也可以不用框架。它的安全边界来自宿主控制的 sandbox、CSP、权限和通信桥。
+
+支持矩阵要单独看，不能因为某个宿主支持 MCP Apps，就推断 ChatGPT 的 Intelligent UI 就是 MCP Apps。
 -->
 
 ---
@@ -247,10 +403,10 @@ layout: two-cols
 
 <div class="gu-phone">
   <div class="gu-phone-frame">
-    <img src="/videos/kyoto-demo.jpg" alt="kyoto demo" />
+    <img src="./videos/kyoto-demo.jpg" alt="kyoto demo" />
     <video
-      src="/videos/kyoto-demo.mp4"
-      poster="/videos/kyoto-demo.jpg"
+      src="./videos/kyoto-demo.mp4"
+      poster="./videos/kyoto-demo.jpg"
       autoplay
       loop
       muted
@@ -308,10 +464,10 @@ layout: two-cols
 
 <div class="gu-phone">
   <div class="gu-phone-frame">
-    <img src="/videos/openui-demo.jpg" alt="openui demo" />
+    <img src="./videos/openui-demo.jpg" alt="openui demo" />
     <video
-      src="/videos/openui-demo.mp4"
-      poster="/videos/openui-demo.jpg"
+      src="./videos/openui-demo.mp4"
+      poster="./videos/openui-demo.jpg"
       autoplay
       loop
       muted
@@ -344,12 +500,12 @@ layout: default
 
 <div class="gu-grid g2">
   <div>
-    <div class="gu-shot is-panel"><img src="/images/tessera-openui.png" alt="做法 A" /></div>
+    <div class="gu-shot is-panel"><img src="./images/tessera-openui.png" alt="做法 A" /></div>
     <div class="gu-shot-cap"><span class="gu-pill">做法 A</span> 只给了<strong>一张表</strong>（下面还有两段文字：要点、范围与假设）。</div>
   </div>
   <div>
-    <div class="gu-shot is-panel"><img src="/images/tessera-compare.png" alt="做法 B" /></div>
-    <div class="gu-shot-cap"><span class="gu-pill">做法 B</span> 给的是 <strong>KPI 卡 + 折线图 + 表格</strong>，下面同样有要点（还多了高亮的「口径说明」）。</div>
+    <div class="gu-shot is-panel"><img src="./images/tessera-compare.png" alt="做法 B" /></div>
+    <div class="gu-shot-cap"><span class="gu-pill">做法 B</span> 给的是 <strong>环形图 + 带排名和占比的表</strong>，末尾还有一段「口径说明」。</div>
   </div>
 </div>
 
@@ -362,13 +518,13 @@ layout: default
 <!--
 这一页是我今天最想给大家看的一幕：同一份数据、同一句提问，两种做法给出的东西完全不一样。
 
-左边做法 A 只给了一张表，后面跟两段文字。右边做法 B 给的是两张 KPI 卡、一张折线图、一张表，还多了一个高亮的「口径说明」。
+左边做法 A 只给了一张表，后面跟两段文字。右边做法 B 给的是环形图、带排名和占比的表，末尾还多了一段口径说明。
 
-数据是一模一样的，1334 个用户、12 个月，一条不差。但右边这版，运营同学扫一眼就知道：总数是多少、高峰在哪个月、趋势是往上还是往下。左边那版，得自己一行一行看，还得自己在脑子里算。
+数据是一模一样的，185 个用户、7 种注册方式，一条不差。但右边这版，运营同学扫一眼就知道：总量是多少、哪种方式占大头、尾部那几种有多小。左边那版，得自己一行一行看，还得自己在脑子里算占比。
 
 所以这里的关键词是可读性。后台管理这类场景，用户不是来研究数据的，是来看结论的。同一份数据，能不能一眼看懂，决定了这套东西有没有人愿意用。
 
-还有一件容易被误解的事：右边那张折线图和那两张 KPI 卡，不是模型画的图。它做的是选择"用折线图"这个组件、把 12 个数字填进去；图表的样式、坐标轴、颜色，还是我们自己的代码。所以这不是模型学会了画图，而是它在我们给的组件里做选择。
+还有一件容易被误解的事：右边那个环形图和那张表，不是模型画的图。它做的是选择"用环形图 + 表格"这两个组件、把几个数字填进去；图表的样式、坐标轴、颜色，还是我们自己的代码。所以这不是模型学会了画图，而是它在我们给的组件里做选择。
 
 模型只决定展示什么，怎么展示还是我们的组件说了算。同一个需求能给用户看到什么，取决于我们允许模型用哪些组件。
 
@@ -387,7 +543,7 @@ layout: section
 
 接下来这一段是最技术的部分：它到底怎么跑起来的，以及为什么有的方案稳、有的不稳。
 
-我会尽量讲人话，但可能还是会有点快，听不懂也没关系。这一段你只需要带走两个结论：第一，模型输出什么格式，决定了可靠性；第二，流式不是框架送的，是要自己配出来的。其余细节听完就忘也没事。
+我会尽量讲人话，但可能还是会有点快，听不懂也没关系。这一段你只需要带走两个结论：第一，模型输出什么格式，决定了可靠性；第二，生成归生成，执行归执行。其余细节听完就忘也没事。
 -->
 
 ---
@@ -439,150 +595,16 @@ layout: default
 -->
 
 ---
-layout: center
----
-# 一张图看懂
-
-<div class="gu-flow">
-  <div class="gu-node"><b>①</b>用户<br/>提需求</div>
-  <div class="gu-arrow">→</div>
-  <div class="gu-node is-accent"><b>② 模型</b>给出<br/>结构化意图</div>
-  <div class="gu-arrow">→</div>
-  <div class="gu-node is-violet"><b>③ 你的代码</b>校验并<br/>渲染成界面</div>
-  <div class="gu-arrow">→</div>
-  <div class="gu-node"><b>④</b>用户<br/>点击</div>
-</div>
-
-<div class="gu-grid g2" style="margin-top:0.7rem">
-  <div class="gu-card is-accent">
-    <h4>转成「指令」：直接调你的接口</h4>
-    <p><span class="gu-pill ok">快</span><span class="gu-pill ok">稳</span><span class="gu-pill ok">可审计</span> 不花 token、结果确定、权限和数据都在你手里。</p>
-  </div>
-  <div class="gu-card is-warn">
-    <h4>转成「对话」：再问一次模型</h4>
-    <p><span class="gu-pill warn">慢</span><span class="gu-pill warn">贵</span><span class="gu-pill warn">结果不定</span> 每次都重新生成，用户看不到稳定的界面。</p>
-  </div>
-</div>
-
-<!--
-这张图是今天的地基，我用手比划着讲一遍。
-
-第一步，用户提需求；第二步，模型给出一份结构化的意图；第三步，你的代码校验并渲染成真实界面；第四步，用户点击。
-
-然后注意下面这个分叉。点击之后，是直接调你的接口，快、稳、可审计；还是再问一次模型，慢、贵、结果还不确定。
-
-这里我想把收益讲具体一点，因为这是最容易说服人的地方。
-
-快，是点击到数据回来是毫秒级，不是几秒。
-稳，是同一个按钮每次行为一样，QA 能写测试用例。
-可审计，是用户的每一次操作都在我们自己的日志里，不依赖模型说了什么。
-
-还有一个工程上的好处：我们不需要给模型开数据库权限。它只填参数，取数由我们用已有接口去做。这一句话，能打消安全同学一大半的顾虑。
-
-请记住这句话，它是今天所有取舍的根：生成归生成，执行归执行。绝大多数方案的问题，都出在没把这两段分开。
--->
-
----
-layout: default
----
-# 流式：让界面「长出来」
-
-<div class="gu-grid g2">
-  <div class="gu-card is-accent">
-    <h4>推荐做法：按原生文本流走</h4>
-    <p class="gu-small">模型写文本，一个字一个字到达，前端边收边解析渲染 —— 就是打字机的感觉。</p>
-    <div class="gu-wire"><span class="g-dim">开始 → 步骤开始 → 文本开始</span>
-文本增量 ×<span class="g-add">682</span>
-<span class="g-dim">文本结束 → 步骤结束 → 完成</span></div>
-    <p class="gu-small" style="margin-top:0.4rem">第一个字 <strong>2.0 秒</strong> · 全部结束 <strong>4.2 秒</strong></p>
-  </div>
-  <div class="gu-card">
-    <h4>治理做法：按「已签名的事件」走</h4>
-    <p class="gu-small">每句话编译成带签名的事件包，前端校验通过才应用 —— 可审计、可回放。</p>
-    <div class="gu-wire"><span class="g-dim">语句事件包</span>
-  events: [ 协议版本, 游标, 校验哈希 … ]
-<span class="g-add">20 次增量推送</span> · 单次最多 47 个事件
-<span class="g-dim">已提交新版本</span></div>
-    <p class="gu-small" style="margin-top:0.4rem">体积 <strong>749KB</strong>（每次都重发累计内容）· 换来的是每次提交都能验一遍</p>
-  </div>
-</div>
-
-<div class="gu-quote" style="margin-top:1rem">
-两条都能做到「界面逐步出现」。差别是：<strong>前者简单，但没有语义校验；后者重，但每次提交都由服务端验证并签名。</strong>
-</div>
-
-<!--
-生成式 UI 最迷人的地方是，界面是长出来的，不是一下子蹦出来的。
-
-左边是推荐做法：走原生文本流，一个字一个字到达，前端边收边解析，就是打字机的感觉。我们实测，第一个字两秒，全部结束四点二秒。
-
-右边是治理做法：每一句话编译成带签名的事件包，前端校验通过才应用。好处是可审计、可回放；代价是体积大一些，七百多 KB。
-
-两条都能做到界面逐步出现。差别是：前者简单，但没有语义校验；后者重，但每次提交都被服务端验证并签名。
-
-这里讲个我们真踩过的坑。一开始页面是空白的，我们以为是渲染性能问题，查了半天才发现，预览数据被 SDK（官方开发包）当成临时数据剔除了。这个坑的价值在于，流式不是框架给你的，是要自己配出来的。
-
-同样是等四秒，一个是白屏等四秒，一个是界面一块块长出来的四秒，用户的感知完全不一样。所以这是设计问题，不是技术问题。
--->
-
----
 layout: section
 ---
 # 🧁 03 · 怎么接进现有产品
 
-<div class="gu-muted" style="margin-top:0.4rem">最小改动 · 一个必须知道的坑 · 边界怎么划</div>
+<div class="gu-muted" style="margin-top:0.4rem">组件目录的 token 成本 · 提示词里的坑</div>
 
 <!--
 原理讲完了，接下来讲落地。
 
-听到这里大家可能在想，这事儿落地是不是要重构？我先说结论：不用。这套东西接到我们自己项目上，一共三处改动。
--->
-
----
-layout: default
----
-# 接进一个普通的 AI 应用：只改 3 处
-
-<div class="gu-grid g2">
-  <div class="gu-card">
-    <h4><span class="gu-badge-num">1</span>构建时：把组件清单导出</h4>
-    <div class="gu-mono" style="margin-top:0.3rem">"predev": "openui generate src/library.ts --spec"</div>
-    <p style="margin-top:0.4rem">只产出「组件名 + 参数类型 + 一句描述」的纯数据文件。<strong>服务端不需要打包前端组件</strong>，几十 KB。</p>
-  </div>
-  <div class="gu-card">
-    <h4><span class="gu-badge-num">2</span>服务端：加一行</h4>
-    <div class="gu-mono" style="margin-top:0.3rem">streamText({<br/>&nbsp;&nbsp;model,<br/>&nbsp;&nbsp;<span class="gu-accent">system: 用组件清单生成的提示词,</span><br/>&nbsp;&nbsp;messages,<br/>})</div>
-    <p style="margin-top:0.4rem">路由、工具、记忆、返回格式<strong>全都不用动</strong>。</p>
-  </div>
-  <div class="gu-card">
-    <h4><span class="gu-badge-num">3</span>前端：多一个渲染组件</h4>
-    <div class="gu-mono" style="margin-top:0.3rem">&lt;Renderer<br/>&nbsp;&nbsp;library={你的组件清单}<br/>&nbsp;&nbsp;response={聊天累积的文本}<br/>&nbsp;&nbsp;isStreaming={是否还在生成}&nbsp;/&gt;</div>
-    <p style="margin-top:0.4rem">数据源就是聊天库里已经有的「文本片段」，<strong>不用加任何适配层</strong>。</p>
-  </div>
-  <div class="gu-card is-accent">
-    <h4>为什么这么短？</h4>
-    <ul>
-      <li>渲染器只吃「累积文本」这一个输入</li>
-      <li>提示词只需要「组件签名表」</li>
-      <li>前后端共用同一份组件定义 → 模型能写的，前端一定能渲染</li>
-    </ul>
-  </div>
-</div>
-
-<!--
-第一处，构建时：把组件清单导出成一个纯数据文件。服务端不需要打包前端组件，就几十 KB。
-
-第二处，服务端：加一行，把这份清单生成的提示词作为 system 传进去。路由、工具、记忆、返回格式，全都不用动。
-
-第三处，前端：多一个渲染组件。它只吃一个输入，聊天里累积的文本。没有额外的适配层。
-
-右边这页解释了为什么能这么短：渲染器只要累积文本，提示词只要组件签名表，而且前后端共用同一份组件定义。模型能写的，前端一定能渲染。
-
-具体到文件，就是我们 chat 路由加一行，前端渲染消息的地方多一个组件，构建脚本加一条生成清单的命令。
-
-但要提醒一句：真正要花心思的不是代码，是组件目录谁来维护。我的建议是目录跟着设计系统走，谁改组件谁负责更新目录。另外，改动虽小，它改变了我们和模型之间的契约。以后加组件要考虑模型会不会乱用，这个习惯要慢慢建立。
-
-如果一个同事这周想试，我可以陪着一起跑通。
+接下来重点看两件事：组件目录要额外花多少 token，以及自定义提示词时怎样保住输出契约。
 -->
 
 ---
@@ -690,197 +712,51 @@ layout: default
 ---
 layout: default
 ---
-# 点击一下，要不要再问一次模型？
-
-<div class="gu-grid g2">
-  <div class="gu-card is-bad">
-    <h4>常见做法：每次点击 = 一次模型调用</h4>
-    <ul>
-      <li>点「刷新」→ 回模型重新生成整块界面</li>
-      <li>慢、每次都花钱、结果每次还不一样</li>
-      <li>用户失去肌肉记忆：同一个按钮每轮长得都不同</li>
-      <li>数量和权限无法限制（模型说查什么就查什么）</li>
-    </ul>
-  </div>
-  <div class="gu-card is-accent">
-    <h4>正确做法：点击是「指令」，不是「对话」</h4>
-    <ul>
-      <li>界面里的取数 / 提交 → <strong>直接调你已有的接口</strong>，不经过模型</li>
-      <li>模型只参与「要展示什么」；「怎么展示」由你的组件决定</li>
-      <li>数据、权限、审计留在服务端：可限额、可回放</li>
-      <li>界面因此可以做得像正常产品一样快</li>
-    </ul>
-  </div>
-</div>
-
-<div class="gu-quote" style="margin-top:1.1rem">
-一句话：<span class="gu-em">把模型当「提案者」，把系统当「裁决者」。</span>
-它可以建议界面长什么样，但「能不能看」「能不能改」「留下什么记录」不该由它说了算。
-</div>
-
-<!--
-先看一个很容易被忽略的选择：用户点一下，要不要再问一次模型。
-
-左边是常见做法，每次点击等于一次模型调用。代价是慢、每次都花钱、结果每次还不一样，用户连肌肉记忆都建立不起来。
-
-右边是正确做法：点击是指令，不是对话。界面里的取数和提交，直接调我们已有的接口，不经过模型。
-
-我把数字感受说一下：走模型一次要两到五秒，还要花钱；直接调我们自己的接口是百毫秒级。用户对这两者的容忍度完全不一样。
-
-更重要的影响是：如果每次点击都问模型，产品的形态就被模型的速度绑架了，整个体验会变得不像一个正常产品。
-
-判断标准其实很简单：这个操作，换个不懂 AI 的 QA 来测，他能不能预期结果是稳定的？能，就走指令；不能，才交给模型。
-
-模型只参与要展示什么，怎么展示由我们的组件决定。数据、权限、审计，都留在服务端。
-
-一句话：把模型当提案者，把系统当裁决者。
--->
-
----
-layout: section
----
 # 🚀 04 · 未来发展方向
 
-<div class="gu-muted" style="margin-top:0.4rem">协议正在收敛 · 我们下一步做什么</div>
+<div class="gu-small" style="margin-bottom:0.6rem">公开资料的共同信号：竞争重点从「能不能生成 UI」转向「能不能稳定交付 UI」</div>
 
-<!--
-最后一部分，不看现在，看接下来。
-
-为了这一节，我把三条协议线的官方仓库、规范、博客都翻了一遍。结论比我预想的清楚：这个领域已经过了「各做各的」的阶段，开始收敛了。而且收敛的方式不是谁把谁干掉，是分层——每一层都有了明确的主导者。
-
-顺便我也回答了另一个问题：我们在这个格局里的位置在哪儿，接下来该做什么。
--->
-
----
-layout: default
----
-# 协议在收敛：三层，各有主导者
-
-<div class="gu-small" style="margin-bottom:0.5rem">三条线在 2026 年都交出了「有版本号、有冻结 schema、有多语言 SDK」的答卷 —— 它们不是竞品，是栈</div>
-
-<div class="gu-grid g3">
+<div class="gu-grid g4">
   <div class="gu-card is-accent">
-    <h4>运行层 · <span class="gu-mono">AG-UI</span></h4>
-    <p><span class="gu-pill ok">1.0 冻结</span> <strong>2026-09</strong> · 31 种事件 · TS / Python / .NET 三个 SDK 同源生成</p>
-    <p>CopilotKit 主导，Google / AWS / Microsoft / LangChain 采用。</p>
-    <p class="gu-small">官方自己划清界限：<span class="gu-em">「AG-UI 不是生成式 UI 规范，是 agent ↔ 前端的交互协议」</span></p>
+    <h4>① 协议分层</h4>
+    <p><span class="gu-mono">AG-UI</span> 负责 agent ↔ 前端的事件流；<span class="gu-mono">A2UI</span> 负责声明式 UI 载荷；<span class="gu-mono">MCP Apps</span> 负责把完整 Web App 交付给宿主。</p>
+    <p class="gu-small gu-muted">不要把三者当成竞品，也不要把它们混成一个协议。</p>
   </div>
   <div class="gu-card is-accent">
-    <h4>载荷层 · <span class="gu-mono">A2UI</span></h4>
-    <p><span class="gu-pill">v0.9.1 生产</span><span class="gu-pill">v1.0 RC</span> roadmap 定 <strong>Q4 2026 定稿 + 渲染器认证</strong></p>
-    <p>Google 主导：只发声明式 JSON，组件必须来自你注册的 catalog，<strong>不可执行代码</strong>。</p>
-    <p class="gu-small">已在 Google Opal（官方称数十万用户）、Gemini Enterprise、Flutter GenUI 生产落地</p>
+    <h4>② 跨端渲染</h4>
+    <p>A2UI 当前生产版是 <strong>v0.9.1</strong>，v1.0 仍是 candidate；同一份声明式 UI 由 Web、Flutter、原生客户端用自己的组件渲染。</p>
+    <p class="gu-small gu-muted">方向：catalog、renderer、conformance 会比单一框架更重要。</p>
   </div>
   <div class="gu-card is-accent">
-    <h4>交付层 · <span class="gu-mono">MCP Apps</span></h4>
-    <p><span class="gu-pill ok">Stable</span> <strong>2026-01</strong> · MCP 的<strong>第一个官方扩展</strong>（SEP-1865）</p>
-    <p>署名里 Anthropic 与 OpenAI 的 maintainer 同框 —— 两条历史路线合流。tool 声明 <span class="gu-mono">ui://</span> 资源，宿主在 sandbox iframe 里渲染。</p>
-    <p class="gu-small">已跑在 ChatGPT / Claude / VS Code / M365 Copilot / Cursor / Goose 上</p>
+    <h4>③ 安全默认</h4>
+    <p>MCP Apps 采用 <span class="gu-mono">ui://</span> 资源、sandbox iframe、CSP、权限和可审计的 JSON-RPC / <span class="gu-mono">postMessage</span>；UI 不可用时保留文本 fallback。</p>
+    <p class="gu-small gu-muted">复杂交互可以外接，但边界、权限和回退必须先设计。</p>
+  </div>
+  <div class="gu-card">
+    <h4>④ 我们下一步</h4>
+    <p>默认继续走自己的<strong>受控 catalog + runtime</strong>；只有需要完整状态、多步骤流程或富媒体时，才评估 MCP Apps。</p>
+    <p class="gu-small gu-muted">先把成功率、token、延迟、回退和审计做成持续评测。</p>
   </div>
 </div>
 
 <div class="gu-quote" style="margin-top:1rem">
-三者<strong>互补而不是竞争</strong>：AG-UI 是把东西送到前端的管道，A2UI 和 MCP Apps 是它能承载的两种货。<br/>
-真正的路线之争只剩一条：<span class="gu-em">在沙箱里跑别人写的代码，还是只渲染白名单里的自己的组件。</span>我们选后者 —— 而且在我们架构里这是红线，不是「可选项」。
+未来 6–12 个月最值得押注的不是“更自由地生成页面”，而是：<span class="gu-em">更稳定的协议边界、更广的渲染目标、更可审计的交互。</span>
 </div>
+
+<div class="gu-small gu-muted" style="margin-top:0.7rem">依据：AG-UI 官方文档 · A2UI 官方规格（v0.9.1 current / v1.0 candidate）· MCP Apps 官方文档与 SEP-1865 介绍</div>
 
 <!--
-先给结论：这个领域已经收敛了，而且是分层的。
+最后一部分我压成一页，只保留能指导我们决策的结论。
 
-最下面一层是运行层，agent 跟前端之间怎么说话。代表是 AG-UI（一句话：它把 agent 的运行过程变成一串标准事件，前端照着渲染就行），CopilotKit 在做，Google、AWS、微软、LangChain 都在用。2026 年 9 月冻结了 1.0，第一次有了真正的规范文件：三十一种事件，三个官方 SDK 全部从同一份 schema 生成。它自己还特别强调了一句——AG-UI 不是生成式 UI 规范，是交互协议。这个切割很重要，说明这条线上的人在刻意避免重复造轮子。
+第一，协议开始分层：AG-UI 是 agent 和前端之间的事件流，A2UI 是声明式 UI 载荷，MCP Apps 是完整 Web App 的交付机制。它们互补，不是三选一。
 
-中间一层是载荷层，UI 到底长什么样。代表是 Google 的 A2UI（Agent to UI 的缩写，一套「用声明式 JSON 描述界面」的格式）。它只发声明式 JSON，组件必须来自你注册的 catalog（目录，也就是你自己维护的组件白名单），模型根本没有写代码的能力。现在生产版是 0.9.1，1.0 是候选版，官方规划今年第四季度定稿，而且会带一个渲染器认证计划——也就是说以后「我的渲染器合不合规」会有第三方答案，不是自己说自己行。它已经进生产了：Google 自己的 Opal 用它做 AI 小应用，官方口径是几十万人在用；Gemini Enterprise 的表单和审批面板也是它；Flutter 的 GenUI SDK 底层就是 A2UI。
+第二，跨端渲染会变得更重要。A2UI 官方现在把 v0.9.1 标成 current production release，v1.0 标成 candidate；它的核心价值不是某个组件库，而是同一份声明式描述交给不同客户端，用各自的原生组件渲染。
 
-最上面一层是交付层，MCP Apps（MCP 的官方 UI 扩展：让工具带着自己的界面一起下发）。MCP 是 Model Context Protocol，模型调用外部工具的通用协议。MCP Apps 是 MCP 的第一个官方扩展，2026 年 1 月转 stable。这里有个很强的信号：这份提案的署名里同时有 Anthropic 和 OpenAI 的 maintainer，也就是说之前两家各自的 UI 方案合并成了一件事。现在它跑在 ChatGPT、Claude、VS Code、M365 Copilot 还有 Cursor 上。
+第三，安全会成为默认门槛。MCP Apps 的公开设计已经把 ui:// 资源、sandbox iframe、CSP、权限、可审计的 JSON-RPC / postMessage 和文本 fallback 写进基本机制。复杂交互可以外接，但权限、审计和回退不能最后再补。
 
-三者的关系，官方文档讲得很直白：管道加货，互补，不是竞争。
+第四，落到我们自己：默认继续用受控 catalog + runtime。只有完整状态、多步骤流程或富媒体确实需要时，再评估 MCP Apps。下一阶段要把成功率、token、延迟、回退和审计做成持续评测。
 
-所以真正要选的只剩一条：你愿不愿意在沙箱里跑别人写的代码，还是只渲染你自己白名单里的组件。
-
-我们也是后者。这里我想说清楚一件事：我们不做沙箱 HTML，不是「暂时没做」，是一条明确的红线。这个取舍换掉的是表现力，换来的是品牌一致性、可测试性和可审计性——前面讲可审计的时候大家应该已经有感觉了。
--->
-
----
-layout: default
----
-# 未来 6–12 个月（上）：协议与生态
-
-<div class="gu-small" style="margin-bottom:0.5rem">每条都标了依据 —— 欢迎会后拿着依据来反驳我</div>
-
-<div class="gu-grid g3">
-  <div class="gu-card">
-    <h4>① MCP Apps 会走完 GA（正式发布）</h4>
-    <p>规范里明确预留了 <span class="gu-mono">before GA</span> 才会移除的字段，draft 分支仍在活跃更新。</p>
-    <p class="gu-small gu-muted">依据：ext-apps 规范（2026-01 转 Stable）· SDK 已到 2.0.x，且承诺 1.x ↔ 2.x 协议层互通</p>
-  </div>
-  <div class="gu-card">
-    <h4>② A2UI v1.0 定稿 + 渲染器认证</h4>
-    <p>roadmap 写死 Q4 2026：稳定性承诺、0.9 → 1.0 迁移路径、完整测试套件。</p>
-    <p class="gu-small gu-muted">依据：A2UI roadmap（现在是 v1.0 = RC）</p>
-  </div>
-  <div class="gu-card">
-    <h4>③ 大厂走「标准层 + 私有扩展层」</h4>
-    <p>OpenAI 已改成标准优先：<span class="gu-mono">window.openai.*</span> 只留标准还没覆盖的结账 / 弹窗 / 文件，私有扩展单独开源。</p>
-    <p class="gu-small gu-muted">依据：OpenAI「MCP Apps in ChatGPT」，原话 standards-first</p>
-  </div>
-</div>
-
-<div class="gu-quote" style="margin-top:1.1rem">
-这一轮里<strong>标准的寿命比框架长</strong>：MCP-UI 把自己并进了 MCP Apps、A2UI 从 <span class="gu-mono">google/</span> 迁到中立组织、Tambo Cloud 本月关停 —— <span class="gu-em">押协议比押框架安全。</span>
-</div>
-
-<!--
-接下来六条是我的判断，每一条都标了依据，欢迎会后拿依据来反驳我。先讲三条关于协议和生态的。
-
-第一，MCP Apps 会走完 GA（GA 是 General Availability 的缩写，就是「正式发布、可以放心上生产」的版本），成为事实上的 UI 层。证据是规范自己写了有字段会在 GA 前移除，说明 GA 是计划内的里程碑；而且 draft（草案分支）还在活跃更新。SDK（官方开发包）已经到 2.x，官方承诺 1.x 和 2.x 在协议层互通——这种兼容承诺通常是标准要长期活的信号。
-
-第二，A2UI 的 1.0 会在今年第四季度定稿，而且会带一个渲染器认证计划。这条对我们的意义是：以后「我的渲染器符不符合规范」会有第三方答案，不再是自己说自己行。
-
-第三，大厂会走双层策略：标准层加私有扩展层。OpenAI 的文档写得很明白，能标准覆盖的一律用标准字段，私有的 window.openai 只留结账、弹窗、文件这些标准还没有的能力，而且私有扩展单独开源。这句话反过来读，就是标准正在一点点吃掉私有 API。
-
-最后一句我想强调：这一轮里标准的寿命明显比框架长。MCP-UI 早期做得最早，最后是把自己并进了 MCP Apps；A2UI 从 google 的仓库搬出来变成中立项目；还有一个做生成式 UI 的云服务这个月直接关停。所以押协议，比押框架安全。
--->
-
----
-layout: default
----
-# 未来 6–12 个月（下）：技术与工程
-
-<div class="gu-small" style="margin-bottom:0.5rem">这三条跟我们的技术路线直接相关</div>
-
-<div class="gu-grid g3">
-  <div class="gu-card">
-    <h4>④ 瓶颈从「模型能力」转到「格式设计」</h4>
-    <p>公开榜单上头部模型的结构有效性已经 <strong>98–99.5%</strong>；而不同格式之间 <strong>token 能差 67%</strong>。</p>
-    <p class="gu-small gu-muted">依据：OpenUI benchmark（31 个模型）· AG-UI draft：把大段 UI 语言塞进 agent 会降低它的整体表现</p>
-  </div>
-  <div class="gu-card">
-    <h4>⑤ 下一波主战场是「跨端」</h4>
-    <p>json-render 一份 catalog 出 <strong>11 个渲染目标</strong>（含视频、PDF、邮件、终端、3D）；A2UI 已有 5 个官方稳定渲染器，社区还在补 React / Vue / Svelte / Compose / SwiftUI。</p>
-    <p class="gu-small gu-muted">依据：json-render README · A2UI renderers 页</p>
-  </div>
-  <div class="gu-card is-bad">
-    <h4>⑥ 治理与安全是协议层最热的一批 issue</h4>
-    <p>不是我们独有的难题：官方仓库里挂着「声明了 CSP 却不生效」「无法区分 App 发起还是模型发起的 <span class="gu-mono">tools/call</span>」「多 MCP server 下命名空间直接崩」。</p>
-    <p class="gu-small gu-muted">依据：ext-apps #761 / #746 / #753 / #745</p>
-  </div>
-</div>
-
-<div class="gu-quote" style="margin-top:1.1rem">
-评测也在变成标配：A2UI 把 eval 与 conformance <strong>接进了 CI</strong>，还会自动产出「每周合规审计报告」。<br/>
-也就是说：<span class="gu-em">「跑出来的数字」这件事，正在从各家自己说，变成规范层面的基础设施。</span>
-</div>
-
-<!--
-再讲三条跟技术直接相关的。
-
-第四条我觉得对我们最有启发：瓶颈已经从模型能力转到格式设计。公开榜单上头部模型的结构有效性已经 98% 到 99.5%，也就是说「模型不会写」基本不成立了；但不同格式之间的 token 能差 67%。AG-UI 的草案里还有一句很狠的话：把大段 UI 语言塞进 agent，会降低这个 agent 的整体表现，只做 UI 生成的 agent 比兼做其他事的 agent 表现更好。这跟我们前面「把题目改简单」的结论完全同构，只是现在有外部证据了。
-
-第五条，下一波主战场是跨端。一份 catalog 出十一个渲染目标，包括视频、PDF、邮件、终端和 3D；A2UI 有五个官方稳定渲染器，社区还在补 React、Vue、Svelte、Compose、SwiftUI。对我们的意思是：多端复用会从加分项变成入场券。
-
-第六条我特意标红了，因为它和前面那一章呼应：治理与安全不是我们独有的难题，是协议层最热的一批 issue。官方仓库里挂着「声明了 CSP（CSP 是浏览器的内容安全策略，规定页面能加载哪些外部资源）却不生效」这种实现缺口，挂着「无法区分是 App 发起的调用还是模型发起的调用」这种审计缺口，还有多 server 下工具命名空间直接崩。我们做的那套事务和凭证，正面回答的恰好就是这几个问题。
-
-最后一个趋势，跟我们在做的评测直接相关：A2UI 已经把评测和一致性测试接进 CI，还会自动产出每周合规审计报告。也就是说，「跑出来的数字」这件事，正在从各家自己说，变成规范层面的基础设施。我们这条路走得不算偏——剩下的时间留给大家提问，我们直接聊。
+所以我的判断不是“模型会越来越自由”，而是“协议边界会越来越清楚，渲染目标会越来越多，交互会越来越可审计”。
 -->
 
 ---
@@ -890,31 +766,31 @@ layout: center
 
 <div class="gu-grid g3" style="margin-top:1rem">
   <div class="gu-card">
-    <h4>数据来源</h4>
-    <p>本机实测：首字延迟、流式事件数、提交体积（见第 13 页「流式」）· 行业数字引自各家官方 benchmark</p>
+    <h4>今天的判断</h4>
+    <p>默认走受控 catalog + runtime；复杂状态、多步骤流程、富媒体，再评估 MCP Apps。协议分层，不做名词混用。</p>
   </div>
   <div class="gu-card">
-    <h4>延伸阅读</h4>
-    <p>OpenAI Apps SDK 示例仓库 · Google A2UI · OpenUI Lang 文档 · CopilotKit 的生成式 UI 分类 · Vercel AI SDK</p>
+    <h4>想讨论的问题</h4>
+    <p>哪些场景值得外接完整 App？目录和 renderer 谁来维护？成功率、token、延迟、回退和审计怎么进 CI？</p>
   </div>
   <div class="gu-card">
-    <h4>想自己试</h4>
-    <p>给我们现有的聊天应用加一个渲染组件即可：服务端一行提示词、前端一个组件。半小时能跑通。</p>
+    <h4>资料入口</h4>
+    <p>OpenUI ChatGPT 逆向分析 · AG-UI 官方文档 · A2UI 官方规格 · MCP Apps 官方文档 / SEP-1865</p>
   </div>
 </div>
 
-<div class="gu-small" style="margin-top:1.4rem">谢谢 · 欢迎提问</div>
+<div class="gu-quote" style="margin-top:1rem">谢谢 · 欢迎提问</div>
 
 <!--
 我讲完了，剩下时间咱们一起聊聊。
 
-我先抛三个我自己也没想清楚的问题，估计大家关心的也是这几个。
+我先抛三个问题，估计大家关心的也是这几个。
 
-第一，组件目录长期谁来维护？会不会变成第二个没人看的设计文档？
-第二，如果我们以后要做移动端，同一套目录能不能复用？还是得再来一遍？
-第三，模型换代之后，比如换成更强的新模型，我们今天这套提示词和约束，还有多少价值？
+第一，哪些场景值得从受控 catalog 升级到一个完整的 MCP App？
+第二，目录、renderer、协议版本和回退路径，长期谁来维护？
+第三，成功率、token、延迟、审计和用户是否真的完成任务，怎么放进同一套评测？
 
-这三个问题我都没有答案，但我觉得它们比技术选型更早需要想清楚。
+这三个问题比“选哪个框架”更早需要想清楚。
 
 如果大家想问别的，我们直接聊。谢谢。
 -->
